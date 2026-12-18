@@ -264,13 +264,3 @@ python manage.py test -v 2
 1. Importa el archivo `RutaSur_API_Postman_Collection.json`.
 2. Verifica la variable `base_url` (`http://127.0.0.1:8000`).
 3. Ejecuta las carpetas en orden (`01` a `08`): los scripts de test guardan automáticamente los tokens (`admin_token`, `tecnico_token`, `cliente_token`) y los IDs creados para validar todo el ciclo CRUD, las reglas de negocio (400), permisos por rol (401/403), recursos inexistentes (404) e integridad referencial (409).
-
----
-
-## 7. Guion Sugerido para el Video Demostrativo (3–5 min)
-
-1. **Estructura y configuración (30 s):** mostrar `settings.py` (DRF estrictamente JSON, SimpleJWT, variables `.env`), `models.py` (4 tablas + ForeignKeys `CASCADE`/`PROTECT`) y `backup_rutasur.sql`.
-2. **Autenticación JWT y roles (1 min):** ejecutar en Postman/Thunder Client: petición sin token (`401`), login `admin_rutasur` (`200`), login `cliente_rutasur` y su rechazo en `POST` (`403`), login `tecnico_rutasur` y su rechazo en `DELETE` (`403`).
-3. **CRUD y representación relacional JSON (1 min):** listar vehículos (mostrando `propietario_nombre`), filtrar categorías `?activa=true`, crear y consultar una orden mostrando `vehiculo_patente` y `categoria_nombre`.
-4. **Validaciones de negocio y manejo de errores (1 min):** demostrar `400 Bad Request` (RUT inválido, año fuera de rango, `costo_total <= 0`, categoría inactiva `id=3`, orden `FINALIZADA` con diagnóstico corto), `404 Not Found` (ID `99999`) y `409 Conflict` al intentar borrar vehículo con órdenes (`PROTECT`).
-5. **Cierre (30 s):** mostrar `python manage.py test -v 2` pasando en verde y cierre de sesión con `/api/auth/logout/`.
