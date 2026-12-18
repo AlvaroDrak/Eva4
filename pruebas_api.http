@@ -2,18 +2,21 @@
 # RutaSur Fleet & Service API - Pruebas Interactivas en VS Code (REST Client)
 # =============================================================================
 # Cómo usar:
-# 1. Abre una terminal en VS Code y levanta el servidor:
-#      .venv/bin/python manage.py runserver
-# 2. Instala la extensión "REST Client" (humao.rest-client) en VS Code.
-# 3. Haz clic en "Send Request" arriba de cada bloque en orden.
+# 1. Asegúrate de tener el servidor corriendo en http://127.0.0.1:8000
+#    (.venv/bin/python manage.py runserver)
+# 2. Haz clic en "Send Request" arriba de cada bloque, empezando por 1.1.
 #    Los tokens JWT y los IDs creados se guardan automáticamente.
 # =============================================================================
 
 @baseUrl = http://127.0.0.1:8000
-
-### ===========================================================================
-### 01 - AUTENTICACIÓN JWT Y ROLES
-### ===========================================================================
+@adminToken = {{loginAdmin.response.body.access}}
+@adminRefresh = {{loginAdmin.response.body.refresh}}
+@tecnicoToken = {{loginTecnico.response.body.access}}
+@clienteToken = {{loginCliente.response.body.access}}
+@clienteId = {{crearCliente.response.body.id}}
+@categoriaId = {{crearCategoria.response.body.id}}
+@vehiculoId = {{crearVehiculo.response.body.id}}
+@ordenId = {{crearOrden.response.body.id}}
 
 ### 1.1 Login Administrador (200 OK - guarda token automáticamente)
 # @name loginAdmin
@@ -25,10 +28,6 @@ Content-Type: application/json
   "password": "AdminRutaSur2026!"
 }
 
-###
-@adminToken = {{loginAdmin.response.body.access}}
-@adminRefresh = {{loginAdmin.response.body.refresh}}
-
 ### 1.2 Login Técnico (200 OK)
 # @name loginTecnico
 POST {{baseUrl}}/api/auth/token/
@@ -39,9 +38,6 @@ Content-Type: application/json
   "password": "TecnicoRutaSur2026!"
 }
 
-###
-@tecnicoToken = {{loginTecnico.response.body.access}}
-
 ### 1.3 Login Cliente (200 OK)
 # @name loginCliente
 POST {{baseUrl}}/api/auth/token/
@@ -51,9 +47,6 @@ Content-Type: application/json
   "username": "cliente_rutasur",
   "password": "ClienteRutaSur2026!"
 }
-
-###
-@clienteToken = {{loginCliente.response.body.access}}
 
 ### 1.4 Perfil autenticado (/me -> 200 OK)
 GET {{baseUrl}}/api/auth/me/
@@ -92,10 +85,6 @@ DELETE {{baseUrl}}/api/vehiculos/1/
 Authorization: Bearer {{tecnicoToken}}
 Accept: application/json
 
-### ===========================================================================
-### 02 - CRUD CLIENTES (/api/clientes/)
-### ===========================================================================
-
 ### 2.1 Listar clientes (200 OK)
 GET {{baseUrl}}/api/clientes/
 Authorization: Bearer {{adminToken}}
@@ -114,10 +103,7 @@ Content-Type: application/json
   "telefono": "+56987654321"
 }
 
-###
-@clienteId = {{crearCliente.response.body.id}}
-
-### 2.3 Detalle cliente (200 OK)
+### 2.3 Detalle cliente creado (200 OK)
 GET {{baseUrl}}/api/clientes/{{clienteId}}/
 Authorization: Bearer {{adminToken}}
 Accept: application/json
@@ -131,13 +117,9 @@ Content-Type: application/json
   "telefono": "+56987654999"
 }
 
-### 2.5 Eliminar cliente (204 No Content)
+### 2.5 Eliminar cliente creado (204 No Content)
 DELETE {{baseUrl}}/api/clientes/{{clienteId}}/
 Authorization: Bearer {{adminToken}}
-
-### ===========================================================================
-### 03 - CRUD CATEGORÍAS DE SERVICIO (/api/categorias/)
-### ===========================================================================
 
 ### 3.1 Listar todas las categorías (200 OK)
 GET {{baseUrl}}/api/categorias/
@@ -166,16 +148,9 @@ Content-Type: application/json
   "activa": true
 }
 
-###
-@categoriaId = {{crearCategoria.response.body.id}}
-
 ### 3.5 Eliminar categoría creada (204 No Content)
 DELETE {{baseUrl}}/api/categorias/{{categoriaId}}/
 Authorization: Bearer {{adminToken}}
-
-### ===========================================================================
-### 04 - CRUD VEHÍCULOS (/api/vehiculos/)
-### ===========================================================================
 
 ### 4.1 Listar vehículos con datos del propietario (200 OK)
 GET {{baseUrl}}/api/vehiculos/
@@ -196,21 +171,14 @@ Content-Type: application/json
   "propietario": 1
 }
 
-###
-@vehiculoId = {{crearVehiculo.response.body.id}}
-
 ### 4.3 Órdenes del vehículo 1 (200 OK)
 GET {{baseUrl}}/api/vehiculos/1/ordenes/
 Authorization: Bearer {{adminToken}}
 Accept: application/json
 
-### 4.4 Eliminar vehículo sin órdenes (204 No Content)
+### 4.4 Eliminar vehículo creado sin órdenes (204 No Content)
 DELETE {{baseUrl}}/api/vehiculos/{{vehiculoId}}/
 Authorization: Bearer {{adminToken}}
-
-### ===========================================================================
-### 05 - CRUD ÓRDENES DE TRABAJO (/api/ordenes/)
-### ===========================================================================
 
 ### 5.1 Listar órdenes con patente y nombre de categoría (200 OK)
 GET {{baseUrl}}/api/ordenes/
@@ -232,9 +200,6 @@ Content-Type: application/json
   "estado": "INGRESADA"
 }
 
-###
-@ordenId = {{crearOrden.response.body.id}}
-
 ### 5.3 Finalizar orden con diagnóstico >= 15 caracteres (PATCH 200 OK)
 PATCH {{baseUrl}}/api/ordenes/{{ordenId}}/
 Authorization: Bearer {{adminToken}}
@@ -249,11 +214,7 @@ Content-Type: application/json
 DELETE {{baseUrl}}/api/ordenes/{{ordenId}}/
 Authorization: Bearer {{adminToken}}
 
-### ===========================================================================
-### 06 - VALIDACIONES DE NEGOCIO (400 Bad Request)
-### ===========================================================================
-
-### 6.1 Cliente: RUT con espacios (400)
+### 6.1 Validación Cliente: RUT con espacios (400 Bad Request)
 POST {{baseUrl}}/api/clientes/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -265,7 +226,7 @@ Content-Type: application/json
   "telefono": "+56911112222"
 }
 
-### 6.2 Cliente: RUT sin guion (400)
+### 6.2 Validación Cliente: RUT sin guion (400 Bad Request)
 POST {{baseUrl}}/api/clientes/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -277,7 +238,7 @@ Content-Type: application/json
   "telefono": "+56911112222"
 }
 
-### 6.3 Vehículo: Año fuera de rango (400)
+### 6.3 Validación Vehículo: Año fuera de rango < 1960 (400 Bad Request)
 POST {{baseUrl}}/api/vehiculos/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -290,7 +251,7 @@ Content-Type: application/json
   "propietario": 1
 }
 
-### 6.4 Vehículo: Patente menor a 6 caracteres (400)
+### 6.4 Validación Vehículo: Patente < 6 caracteres (400 Bad Request)
 POST {{baseUrl}}/api/vehiculos/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -303,7 +264,7 @@ Content-Type: application/json
   "propietario": 1
 }
 
-### 6.5 Orden: costo_total <= 0 (400)
+### 6.5 Validación Orden: costo_total <= 0 (400 Bad Request)
 POST {{baseUrl}}/api/ordenes/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -317,7 +278,7 @@ Content-Type: application/json
   "estado": "INGRESADA"
 }
 
-### 6.6 Orden: Categoría inactiva activa=False (ID 3) (400)
+### 6.6 Validación Orden: Categoría inactiva activa=False (ID 3) (400 Bad Request)
 POST {{baseUrl}}/api/ordenes/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -331,7 +292,7 @@ Content-Type: application/json
   "estado": "INGRESADA"
 }
 
-### 6.7 Orden: FINALIZADA con diagnóstico < 15 caracteres (400)
+### 6.7 Validación Orden: FINALIZADA con diagnóstico < 15 caracteres (400 Bad Request)
 POST {{baseUrl}}/api/ordenes/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
@@ -344,10 +305,6 @@ Content-Type: application/json
   "costo_total": "60000.00",
   "estado": "FINALIZADA"
 }
-
-### ===========================================================================
-### 07 - RECURSOS INEXISTENTES (404) E INTEGRIDAD PROTECT (409)
-### ===========================================================================
 
 ### 7.1 Cliente inexistente (404 Not Found)
 GET {{baseUrl}}/api/clientes/99999/
@@ -369,11 +326,7 @@ DELETE {{baseUrl}}/api/categorias/1/
 Authorization: Bearer {{adminToken}}
 Accept: application/json
 
-### ===========================================================================
-### 08 - CIERRE DE SESIÓN JWT (LOGOUT)
-### ===========================================================================
-
-### 8.1 Revocar refresh token (200 OK)
+### 8.1 Cerrar sesión JWT / Revocar refresh token (200 OK)
 POST {{baseUrl}}/api/auth/logout/
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
