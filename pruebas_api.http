@@ -1,0 +1,383 @@
+# =============================================================================
+# RutaSur Fleet & Service API - Pruebas Interactivas en VS Code (REST Client)
+# =============================================================================
+# Cómo usar:
+# 1. Abre una terminal en VS Code y levanta el servidor:
+#      .venv/bin/python manage.py runserver
+# 2. Instala la extensión "REST Client" (humao.rest-client) en VS Code.
+# 3. Haz clic en "Send Request" arriba de cada bloque en orden.
+#    Los tokens JWT y los IDs creados se guardan automáticamente.
+# =============================================================================
+
+@baseUrl = http://127.0.0.1:8000
+
+### ===========================================================================
+### 01 - AUTENTICACIÓN JWT Y ROLES
+### ===========================================================================
+
+### 1.1 Login Administrador (200 OK - guarda token automáticamente)
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/token/
+Content-Type: application/json
+
+{
+  "username": "admin_rutasur",
+  "password": "AdminRutaSur2026!"
+}
+
+###
+@adminToken = {{loginAdmin.response.body.access}}
+@adminRefresh = {{loginAdmin.response.body.refresh}}
+
+### 1.2 Login Técnico (200 OK)
+# @name loginTecnico
+POST {{baseUrl}}/api/auth/token/
+Content-Type: application/json
+
+{
+  "username": "tecnico_rutasur",
+  "password": "TecnicoRutaSur2026!"
+}
+
+###
+@tecnicoToken = {{loginTecnico.response.body.access}}
+
+### 1.3 Login Cliente (200 OK)
+# @name loginCliente
+POST {{baseUrl}}/api/auth/token/
+Content-Type: application/json
+
+{
+  "username": "cliente_rutasur",
+  "password": "ClienteRutaSur2026!"
+}
+
+###
+@clienteToken = {{loginCliente.response.body.access}}
+
+### 1.4 Perfil autenticado (/me -> 200 OK)
+GET {{baseUrl}}/api/auth/me/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 1.5 Error sin token (401 Unauthorized)
+GET {{baseUrl}}/api/ordenes/
+Accept: application/json
+
+### 1.6 Rol Cliente intenta crear cliente (403 Forbidden)
+POST {{baseUrl}}/api/clientes/
+Authorization: Bearer {{clienteToken}}
+Content-Type: application/json
+
+{
+  "rut": "19456789-8",
+  "nombre": "Intento Cliente",
+  "correo": "intento@rutasur.cl",
+  "telefono": "+56912345678"
+}
+
+### 1.7 Rol Técnico intenta crear categoría (403 Forbidden)
+POST {{baseUrl}}/api/categorias/
+Authorization: Bearer {{tecnicoToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Alineación",
+  "descripcion": "Alineación y balanceo",
+  "activa": true
+}
+
+### 1.8 Rol Técnico intenta eliminar vehículo (403 Forbidden)
+DELETE {{baseUrl}}/api/vehiculos/1/
+Authorization: Bearer {{tecnicoToken}}
+Accept: application/json
+
+### ===========================================================================
+### 02 - CRUD CLIENTES (/api/clientes/)
+### ===========================================================================
+
+### 2.1 Listar clientes (200 OK)
+GET {{baseUrl}}/api/clientes/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 2.2 Crear cliente (201 Created - normaliza RUT sin puntos)
+# @name crearCliente
+POST {{baseUrl}}/api/clientes/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "rut": "16.789.456-9",
+  "nombre": "Servicios Logísticos Biobío",
+  "correo": "biobio@rutasur.cl",
+  "telefono": "+56987654321"
+}
+
+###
+@clienteId = {{crearCliente.response.body.id}}
+
+### 2.3 Detalle cliente (200 OK)
+GET {{baseUrl}}/api/clientes/{{clienteId}}/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 2.4 Actualizar parcial cliente (PATCH 200 OK)
+PATCH {{baseUrl}}/api/clientes/{{clienteId}}/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "telefono": "+56987654999"
+}
+
+### 2.5 Eliminar cliente (204 No Content)
+DELETE {{baseUrl}}/api/clientes/{{clienteId}}/
+Authorization: Bearer {{adminToken}}
+
+### ===========================================================================
+### 03 - CRUD CATEGORÍAS DE SERVICIO (/api/categorias/)
+### ===========================================================================
+
+### 3.1 Listar todas las categorías (200 OK)
+GET {{baseUrl}}/api/categorias/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 3.2 Filtrar categorías activas (?activa=true -> 200 OK)
+GET {{baseUrl}}/api/categorias/?activa=true
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 3.3 Filtrar categorías inactivas (?activa=false -> 200 OK)
+GET {{baseUrl}}/api/categorias/?activa=false
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 3.4 Crear categoría (201 Created)
+# @name crearCategoria
+POST {{baseUrl}}/api/categorias/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "nombre": "Diagnóstico Electrónico",
+  "descripcion": "Escaneo computarizado OBD-II y sensores.",
+  "activa": true
+}
+
+###
+@categoriaId = {{crearCategoria.response.body.id}}
+
+### 3.5 Eliminar categoría creada (204 No Content)
+DELETE {{baseUrl}}/api/categorias/{{categoriaId}}/
+Authorization: Bearer {{adminToken}}
+
+### ===========================================================================
+### 04 - CRUD VEHÍCULOS (/api/vehiculos/)
+### ===========================================================================
+
+### 4.1 Listar vehículos con datos del propietario (200 OK)
+GET {{baseUrl}}/api/vehiculos/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 4.2 Crear vehículo (201 Created - normaliza patente a mayúsculas)
+# @name crearVehiculo
+POST {{baseUrl}}/api/vehiculos/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "patente": "wxyz44",
+  "marca": "Ford",
+  "modelo": "Transit",
+  "anio": 2024,
+  "propietario": 1
+}
+
+###
+@vehiculoId = {{crearVehiculo.response.body.id}}
+
+### 4.3 Órdenes del vehículo 1 (200 OK)
+GET {{baseUrl}}/api/vehiculos/1/ordenes/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 4.4 Eliminar vehículo sin órdenes (204 No Content)
+DELETE {{baseUrl}}/api/vehiculos/{{vehiculoId}}/
+Authorization: Bearer {{adminToken}}
+
+### ===========================================================================
+### 05 - CRUD ÓRDENES DE TRABAJO (/api/ordenes/)
+### ===========================================================================
+
+### 5.1 Listar órdenes con patente y nombre de categoría (200 OK)
+GET {{baseUrl}}/api/ordenes/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 5.2 Crear orden de trabajo (201 Created)
+# @name crearOrden
+POST {{baseUrl}}/api/ordenes/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "folio": "OT-2026-0100",
+  "vehiculo": 1,
+  "categoria": 1,
+  "diagnostico": "Revisión preventiva completa del motor y cambio de filtro de aire.",
+  "costo_total": "125000.00",
+  "estado": "INGRESADA"
+}
+
+###
+@ordenId = {{crearOrden.response.body.id}}
+
+### 5.3 Finalizar orden con diagnóstico >= 15 caracteres (PATCH 200 OK)
+PATCH {{baseUrl}}/api/ordenes/{{ordenId}}/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "estado": "FINALIZADA",
+  "diagnostico": "Mantención completada exitosamente, niveles verificados y prueba en ruta aprobada."
+}
+
+### 5.4 Eliminar orden creada (204 No Content)
+DELETE {{baseUrl}}/api/ordenes/{{ordenId}}/
+Authorization: Bearer {{adminToken}}
+
+### ===========================================================================
+### 06 - VALIDACIONES DE NEGOCIO (400 Bad Request)
+### ===========================================================================
+
+### 6.1 Cliente: RUT con espacios (400)
+POST {{baseUrl}}/api/clientes/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "rut": "19456789 -8",
+  "nombre": "RUT Inválido",
+  "correo": "invalido1@rutasur.cl",
+  "telefono": "+56911112222"
+}
+
+### 6.2 Cliente: RUT sin guion (400)
+POST {{baseUrl}}/api/clientes/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "rut": "194567898",
+  "nombre": "Sin Guion",
+  "correo": "invalido2@rutasur.cl",
+  "telefono": "+56911112222"
+}
+
+### 6.3 Vehículo: Año fuera de rango (400)
+POST {{baseUrl}}/api/vehiculos/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "patente": "OLD1950",
+  "marca": "Chevrolet",
+  "modelo": "Apache",
+  "anio": 1955,
+  "propietario": 1
+}
+
+### 6.4 Vehículo: Patente menor a 6 caracteres (400)
+POST {{baseUrl}}/api/vehiculos/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "patente": "AB12",
+  "marca": "Kia",
+  "modelo": "Frontier",
+  "anio": 2022,
+  "propietario": 1
+}
+
+### 6.5 Orden: costo_total <= 0 (400)
+POST {{baseUrl}}/api/ordenes/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "folio": "OT-ERR-01",
+  "vehiculo": 1,
+  "categoria": 1,
+  "diagnostico": "Revisión general de motor.",
+  "costo_total": "0.00",
+  "estado": "INGRESADA"
+}
+
+### 6.6 Orden: Categoría inactiva activa=False (ID 3) (400)
+POST {{baseUrl}}/api/ordenes/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "folio": "OT-ERR-02",
+  "vehiculo": 1,
+  "categoria": 3,
+  "diagnostico": "Reparación de carrocería lateral derecha.",
+  "costo_total": "150000.00",
+  "estado": "INGRESADA"
+}
+
+### 6.7 Orden: FINALIZADA con diagnóstico < 15 caracteres (400)
+POST {{baseUrl}}/api/ordenes/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "folio": "OT-ERR-03",
+  "vehiculo": 1,
+  "categoria": 1,
+  "diagnostico": "Listo",
+  "costo_total": "60000.00",
+  "estado": "FINALIZADA"
+}
+
+### ===========================================================================
+### 07 - RECURSOS INEXISTENTES (404) E INTEGRIDAD PROTECT (409)
+### ===========================================================================
+
+### 7.1 Cliente inexistente (404 Not Found)
+GET {{baseUrl}}/api/clientes/99999/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 7.2 Orden inexistente (404 Not Found)
+GET {{baseUrl}}/api/ordenes/99999/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 7.3 Eliminar vehículo con órdenes asociadas (409 Conflict - PROTECT)
+DELETE {{baseUrl}}/api/vehiculos/1/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 7.4 Eliminar categoría con órdenes asociadas (409 Conflict - PROTECT)
+DELETE {{baseUrl}}/api/categorias/1/
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### ===========================================================================
+### 08 - CIERRE DE SESIÓN JWT (LOGOUT)
+### ===========================================================================
+
+### 8.1 Revocar refresh token (200 OK)
+POST {{baseUrl}}/api/auth/logout/
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refresh": "{{adminRefresh}}"
+}
